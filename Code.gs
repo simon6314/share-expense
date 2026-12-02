@@ -335,7 +335,13 @@ function refreshTransferFormulas(sheet) {
 // ⚡ 核心升級：當手動更新轉帳金額時，自動重新計算物理餘額並「跨表寫入」至下月期初餘額中！
 function updateTransfer(sheet, rowNum, field, value) {
   const col = field === 'income' ? 4 : 5;
-  sheet.getRange(rowNum, col).setValue(value || '');
+  if (field === 'income') {
+    // 「餘」一律由公式計算（總收入 − 共同帳戶支出），不接受手動寫入，避免把公式蓋成固定數字
+    refreshTransferFormulas(sheet);
+  } else {
+    sheet.getRange(rowNum, col).setValue(value || '');
+    refreshTransferFormulas(sheet);
+  }
 
   // 跨月份自動同步期初餘額
   const ss = sheet.getParent();

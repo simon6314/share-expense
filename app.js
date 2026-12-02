@@ -356,7 +356,7 @@ async function updateTransfer(row, field, value) {
       if (foxRec) {
         foxRec.income = result;
         ['[data-row="'+foxRec.row+'"][data-field="income"]'].forEach(sel => {
-          document.querySelectorAll(sel).forEach(inp => { inp.value = result; });
+          document.querySelectorAll(sel).forEach(inp => { if ('value' in inp && inp.tagName === 'INPUT') inp.value = result; else inp.textContent = result.toLocaleString(); });
         });
         const foxResult = foxRec.income - foxRec.expense;
         ['transfer-result-' + foxRec.row, 'transfer-result-m-' + foxRec.row].forEach(id => {
@@ -519,10 +519,8 @@ function buildTransferCells(r, isMobile) {
   const inputStyle = `width:85px;padding:${isMobile?'6px 8px':'4px 6px'};font-size:14px;border:1px solid var(--border);border-radius:6px;background:var(--bg);font-family:'DM Mono',monospace;`;
   return `<div class="${isMobile ? 'transfer-row-mobile' : ''}" style="${isMobile?'':'display:flex;gap:4px;align-items:center;flex-wrap:wrap'}">
     <span style="font-size:13px;color:var(--text3)">餘</span>
-    <input type="number" value="${incVal||''}" min="0" placeholder="0"
-      data-row="${r.row}" data-field="income"
-      style="${inputStyle}color:var(--income);"
-      onchange="updateTransfer(${r.row},'income',this.value)">
+    <span data-row="${r.row}" data-field="income" title="自動計算：總收入 − 共同帳戶支出（小狐狸的餘 = 精靈的餘 − 精靈轉回）"
+      style="display:inline-block;min-width:85px;padding:${isMobile?'6px 8px':'4px 6px'};font-size:14px;font-family:'DM Mono',monospace;color:var(--income);">${(incVal||0).toLocaleString()}</span>
     <span style="font-size:13px;color:var(--text3)">轉</span>
     <input type="number" value="${expVal||''}" min="0" placeholder="0"
       data-row="${r.row}" data-field="expense"

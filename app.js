@@ -427,6 +427,14 @@ function formatDateShort(raw) {
   return String(d.getMonth()+1).padStart(2,'0') + '/' + String(d.getDate()).padStart(2,'0') + ' (' + DAY_NAMES[d.getDay()] + ')';
 }
 
+// 「共同帳戶」：直接從共同帳戶扣款的支出（例如房貸），不屬於任何一個人，月底也不用轉回給誰
+const JOINT_OWNER = '共同帳戶';
+function ownerBadgeHtml(owner) {
+  if (!owner) return '';
+  if (owner === JOINT_OWNER) return `<span class="owner-badge" style="background:linear-gradient(135deg, var(--elf-bg) 0%, var(--fox-bg) 100%); color:var(--text); border:1px solid var(--border); font-weight:600">🏦 共同帳戶</span>`;
+  return `<span class="owner-badge ${owner==='精靈'?'badge-elf':'badge-fox'}">${owner==='精靈'?'🐎':'🦊'} ${esc(owner)}</span>`;
+}
+
 const SUMMARY_ITEMS = ['總收入/支出','支出部分轉回'];
 const isSummaryRow = r => SUMMARY_ITEMS.some(k => r.item.includes(k)) || r.owner === '帳戶餘額';
 
@@ -543,7 +551,7 @@ function renderRecords() {
     const badge = isJoint
       ? `<span class="owner-badge" style="background:linear-gradient(135deg, var(--elf-bg) 0%, var(--fox-bg) 100%); color:var(--text); border:1px solid var(--border); font-weight:600">🐎 &amp; 🦊 共同</span>`
       : (r.owner && !isSummary
-        ? `<span class="owner-badge ${r.owner==='精靈'?'badge-elf':'badge-fox'}">${r.owner==='精靈'?'🐎':'🦊'} ${esc(r.owner)}</span>`
+        ? ownerBadgeHtml(r.owner)
         : '<span style="color:var(--text3);font-size:14px">—</span>');
 
     if (isTransfer) {
@@ -593,7 +601,7 @@ function renderRecords() {
     const badgeHtml = isJoint
       ? `<span class="owner-badge" style="background:linear-gradient(135deg, var(--elf-bg) 0%, var(--fox-bg) 100%); color:var(--text); border:1px solid var(--border); font-weight:600">🐎 &amp; 🦊 共同</span>`
       : (r.owner
-        ? `<span class="owner-badge ${r.owner==='精靈'?'badge-elf':'badge-fox'}">${r.owner==='精靈'?'🐎':'🦊'} ${esc(r.owner)}</span>`
+        ? ownerBadgeHtml(r.owner)
         : '');
 
     if (isTransfer) {
@@ -655,6 +663,7 @@ function categorize(item) {
   if (/7-11|便利|全家/.test(item)) return '便利商店';
   if (/自強號|火車|高鐵|交通|客運|Uber|停車|台鐵|計程車/.test(item)) return '交通';
   if (/珍煮丹|飲料|手搖|茶/.test(item)) return '飲料';
+  if (/房貸|房屋貸款/.test(item)) return '房貸';
   if (/房租/.test(item)) return '房租';
   if (/電費|電力|台電/.test(item)) return '電費';
   if (/水費|自來水/.test(item)) return '水費';
@@ -672,7 +681,7 @@ function categorize(item) {
 
 const CAT_EMOJI = {
   '住宿旅遊':'🏨', '超市採購':'🛒', '便利商店':'🏪', '交通':'🚆',
-  '飲料':'🧋', '房租':'🏠', '電費':'⚡', '水費':'💧', '瓦斯費':'🔥',
+  '飲料':'🧋', '房租':'🏠', '房貸':'🏡', '電費':'⚡', '水費':'💧', '瓦斯費':'🔥',
   '網路與第四台':'🌐', '社區管理費':'🏢', '水電雜支':'🔧',
   '固定轉帳':'💸', '網購':'📦', '餐飲':'🍽️', '景點':'🎢', '相片':'📸', '表演展覽':'🎭'
 };
@@ -736,7 +745,7 @@ function renderCategoryDetail(category) {
                   border:1px solid var(--border)">
         <div style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="owner-badge ${r.owner==='精靈'?'badge-elf':'badge-fox'}">${r.owner==='精靈'?'🐎':'🦊'} ${esc(r.owner)}</span>
+            ${ownerBadgeHtml(r.owner)}
             <span style="font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.item)}</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
@@ -1158,7 +1167,7 @@ function showAnnualAnalysis(year, cur, prev) {
         if (!byCatMonth[cat]) byCatMonth[cat] = Array(12).fill(0);
         byCatMonth[cat][month - 1] += r.expense;
         byItem[r.item] = (byItem[r.item] || 0) + r.expense;
-        byOwner[r.owner] = (byOwner[r.owner] || 0) + r.expense;
+        if (r.owner !== JOINT_OWNER) byOwner[r.owner] = (byOwner[r.owner] || 0) + r.expense;
         if (!biggest || r.expense > biggest.expense) biggest = { ...r, month };
       });
     });
@@ -1175,6 +1184,7 @@ function showAnnualAnalysis(year, cur, prev) {
     const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
     const items = Object.entries(byItem).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const owners = Object.entries(byOwner).sort((a, b) => b[1] - a[1]);
+    const ownersTotal = owners.reduce((s, [, v]) => s + v, 0) || 1;
     const maxMonth = Math.max(...monthTotals, 1);
     const maxCat = cats.length ? cats[0][1] : 1;
     const maxItem = items.length ? items[0][1] : 1;
@@ -1258,7 +1268,7 @@ function showAnnualAnalysis(year, cur, prev) {
           <div style="margin-top:8px">
             <div style="display:flex;justify-content:space-between;font-size:14px">
               <span>${esc(name)}</span>
-              <span style="font-family:'DM Mono',monospace">${fmt(v)} · ${Math.round(v / total * 100)}%</span>
+              <span style="font-family:'DM Mono',monospace">${fmt(v)} · ${Math.round(v / ownersTotal * 100)}%</span>
             </div>
           </div>`).join('')}
       </div>
@@ -1343,6 +1353,7 @@ function openModal(rec) {
           <div class="field"><label>擁有者</label><select id="f-owner">
             <option value="精靈" ${ownerVal==='精靈'?'selected':''}>🐎 精靈</option>
             <option value="小狐狸" ${ownerVal==='小狐狸'?'selected':''}>🦊 小狐狸</option>
+            <option value="共同帳戶" ${ownerVal==='共同帳戶'?'selected':''}>🏦 共同帳戶（直接從帳戶扣款，例如房貸）</option>
           </select></div>
         </div>
         <div class="field"><label>項目</label><input id="f-item" type="text" placeholder="例：竹南 全聯" value="${itemVal}" list="item-suggest" autocomplete="off"><datalist id="item-suggest">${buildItemSuggestions().map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist></div>
@@ -1540,7 +1551,7 @@ function getCategoryExpenses() {
       catExpenses.travel += r.expense;
     } else if (cat === '交通') {
       catExpenses.transport += r.expense;
-    } else if (cat === '房租') {
+    } else if (cat === '房租' || cat === '房貸') {
       catExpenses.rent += r.expense;
     } else if (['電費', '水費', '瓦斯費', '網路與第四台', '社區管理費', '水電雜支'].includes(cat)) {
       catExpenses.utilities += r.expense;
@@ -2834,7 +2845,7 @@ function updateIslandLegend(cats, balance) {
     { icon: groceryIcon, name: '超市與超商', type: 'grocery', val: cats.grocery, prefix: '本月支出: ' },
     { icon: travelIcon, name: '住宿與景點', type: 'travel', val: cats.travel, prefix: '本月支出: ' },
     { icon: '🚆', name: '交通出行', type: 'transport', val: cats.transport, prefix: '本月支出: ' },
-    { icon: rentIcon, name: '房租支出', type: 'rent', val: cats.rent, prefix: '本月支出: ' },
+    { icon: rentIcon, name: '房租／房貸', type: 'rent', val: cats.rent, prefix: '本月支出: ' },
     { icon: utilitiesIcon, name: '水電瓦斯網路', type: 'utilities', val: cats.utilities, prefix: '本月支出: ' },
     { icon: shoppingIcon, name: '網購消費', type: 'shopping', val: cats.shopping, prefix: '本月支出: ' },
     { icon: '🎈', name: '每月的愛', type: 'transfer', val: cats.transfer, prefix: '共同存入: ' }

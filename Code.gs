@@ -94,6 +94,7 @@ function updateRecord(sheet, rowNum, d) {
     d.expense || '',
     d.note || ''
   ]]);
+  refreshTransferFormulas(sheet);
   return { success: true };
 }
 
@@ -277,38 +278,7 @@ function addRecord(sheet, data, beforeRow) {
       data.note || ''
     ]]);
 
-    const newSummaryRow = beforeRow + 1;
-    const dataEnd = newSummaryRow - 1;
-
-    sheet.getRange(newSummaryRow, 4).setFormula(`=SUM(D2:D${dataEnd})`);
-    sheet.getRange(newSummaryRow, 5).setFormula(`=SUM(E4:E${dataEnd})`);
-
-    const lastRow = sheet.getLastRow();
-    if (lastRow > newSummaryRow) {
-      const range = sheet.getRange(newSummaryRow + 1, 3, lastRow - newSummaryRow, 1).getValues();
-      
-      let elfTransferRow = null;
-      let foxTransferRow = null;
-      
-      for (let i = 0; i < range.length; i++) {
-        const itemText = range[i][0];
-        if (itemText && itemText.indexOf('支出部分轉回') !== -1) {
-          const transferRow = newSummaryRow + 1 + i;
-          if (itemText.indexOf('精靈') !== -1) {
-            elfTransferRow = transferRow;
-          } else if (itemText.indexOf('小狐狸') !== -1) {
-            foxTransferRow = transferRow;
-          }
-        }
-      }
-      
-      if (elfTransferRow) {
-        sheet.getRange(elfTransferRow, 4).setFormula(`=D${newSummaryRow}`);
-      }
-      if (foxTransferRow && elfTransferRow) {
-        sheet.getRange(foxTransferRow, 4).setFormula(`=D${elfTransferRow}-E${elfTransferRow}`);
-      }
-    }
+    refreshTransferFormulas(sheet);
 
     return { success: true, row: beforeRow };
   } else {
@@ -326,7 +296,38 @@ function addRecord(sheet, data, beforeRow) {
 
 function deleteRecord(sheet, rowNum) {
   sheet.deleteRow(rowNum);
+  refreshTransferFormulas(sheet);
   return { success: true };
+}
+
+// ── 重設「總收入/支出」與月底「支出部分轉回」的公式 ─────────────
+// 總收入/支出：D = 期初＋所有收入，E = 所有支出
+// 精靈轉回的「餘」= 總收入 − 直接從共同帳戶扣款的支出（擁有者「共同帳戶」，例如房貸）
+//   一般支出是兩人先付、月底才從帳戶轉回；共同帳戶的支出已經直接從帳戶扣掉，所以要先減掉
+// 小狐狸轉回的「餘」= 精靈的「餘」− 精靈轉回
+function refreshTransferFormulas(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+  const items = sheet.getRange(1, 3, lastRow, 1).getValues();
+  let summaryRow = null, elfRow = null, foxRow = null;
+  for (let i = 1; i < items.length; i++) {
+    const t = String(items[i][0] || '');
+    if (t.indexOf('總收入/支出') !== -1) summaryRow = i + 1;
+    else if (summaryRow && t.indexOf('支出部分轉回') !== -1) {
+      if (t.indexOf('精靈') !== -1) elfRow = i + 1;
+      else if (t.indexOf('小狐狸') !== -1) foxRow = i + 1;
+    }
+  }
+  if (!summaryRow) return;
+  const dataEnd = summaryRow - 1;
+  sheet.getRange(summaryRow, 4).setFormula(`=SUM(D2:D${dataEnd})`);
+  sheet.getRange(summaryRow, 5).setFormula(`=SUM(E4:E${dataEnd})`);
+  if (elfRow) {
+    sheet.getRange(elfRow, 4).setFormula(`=D${summaryRow}-SUMIF(B2:B${dataEnd},"共同帳戶",E2:E${dataEnd})`);
+  }
+  if (foxRow && elfRow) {
+    sheet.getRange(foxRow, 4).setFormula(`=D${elfRow}-E${elfRow}`);
+  }
 }
 
 // ⚡ 核心升級：當手動更新轉帳金額時，自動重新計算物理餘額並「跨表寫入」至下月期初餘額中！

@@ -301,8 +301,9 @@ function deleteRecord(sheet, rowNum) {
 }
 
 // ── 重設「總收入/支出」與月底「支出部分轉回」的公式 ─────────────
-// 總收入/支出：D = 期初＋所有收入，E = 所有支出
+// 總收入/支出：D = 期初＋所有收入，E = 所有支出（不含備註「先付」的）
 // 精靈轉回的「餘」= 總收入 − 直接從共同帳戶扣款的支出（擁有者「共同帳戶」，例如房貸）
+//   先付的支出（例如房租）沒有從帳戶出錢、月底也不轉回，所以不影響「餘」
 //   一般支出是兩人先付、月底才從帳戶轉回；共同帳戶的支出已經直接從帳戶扣掉，所以要先減掉
 // 小狐狸轉回的「餘」= 精靈的「餘」− 精靈轉回
 function refreshTransferFormulas(sheet) {
@@ -321,7 +322,8 @@ function refreshTransferFormulas(sheet) {
   if (!summaryRow) return;
   const dataEnd = summaryRow - 1;
   sheet.getRange(summaryRow, 4).setFormula(`=SUM(D2:D${dataEnd})`);
-  sheet.getRange(summaryRow, 5).setFormula(`=SUM(E4:E${dataEnd})`);
+  // 總支出排除備註有「先付」的支出（例如小狐狸先付的房租），不再依賴房租固定在第 3 列
+  sheet.getRange(summaryRow, 5).setFormula(`=SUM(E2:E${dataEnd})-SUMIF(F2:F${dataEnd},"*先付*",E2:E${dataEnd})`);
   if (elfRow) {
     sheet.getRange(elfRow, 4).setFormula(`=D${summaryRow}-SUMIF(B2:B${dataEnd},"共同帳戶",E2:E${dataEnd})`);
   }

@@ -185,11 +185,14 @@ function setManualSeason(m) {
 }
 
 // ── API ───────────────────────────────────────────────────────
+// 每次都帶上存取密碼；後端說需要密碼時，跳出輸入框（auth.js）
 async function apiCall(params) {
-  const qs = Object.entries(params)
-    .map(([k,v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
-  const res = await fetch(API + '?' + qs);
-  return res.json();
+  return SiteAuth.call(async token => {
+    const qs = Object.entries({ ...params, token })
+      .map(([k,v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+    const res = await fetch(API + '?' + qs);
+    return res.json();
+  });
 }
 
 function setSyncStatus(state, text) {

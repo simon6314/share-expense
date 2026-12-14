@@ -14,7 +14,20 @@ const INVENTORY_ACTIONS = ['getInventory', 'addInventory', 'updateInventory', 'd
 const ICON_SHEET = '圖示對照';
 const NO_SHEET_ACTIONS = ['getSheets', 'getAnnualSummary', 'getSettings', 'setSettings', 'getVersions'].concat(INVENTORY_ACTIONS);
 
+// 存取密碼：專案設定 → 指令碼屬性 → 新增 TOKEN（自己取一組長一點的亂數字串）
+// 沒設定或密碼不對，一律拒絕，避免知道網址的人讀取或修改資料
+function checkToken_(params) {
+  const expected = PropertiesService.getScriptProperties().getProperty('TOKEN');
+  if (!expected) return 'no_token';
+  return params && params.token === expected ? '' : 'unauthorized';
+}
+
 function handleRequest(e) {
+  const denied = checkToken_(e && e.parameter);
+  if (denied) {
+    return ContentService.createTextOutput(JSON.stringify({ error: denied }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
   try {

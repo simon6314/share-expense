@@ -220,5 +220,14 @@
 <script src="app.js?v=20261214_auth"></script>
 <script src="office.js?v=20261119_2130"></script>
 <script src="yearreview.js?v=20261214"></script>
+<script src="back.js?v=20261224a"></script>
+<script>
+BackNav.init([
+    [() => !document.querySelector('.tab').classList.contains('active'), '.tab'],
+    ['.syr-wrap', () => syrClose()],
+    ['#seasonModalContainer > *', () => closeSeasonModal()],
+    ['#overlayContainer > *', () => closeModal()],
+  ]);
+</script>
 </body>
 </html>

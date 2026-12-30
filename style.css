@@ -199,6 +199,18 @@ tr:hover td { background: var(--bg); }
 .section-title { font-size: 17px; font-weight: 600; margin-bottom: 12px; }
 .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
 .chart-canvas-wrap { position: relative; height: 240px; }
+/* 支出分類：橫條清單，每列都能點 */
+.cat-wrap { padding: 8px; }
+.cat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; width: 100%; min-height: 48px; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.cat-row:hover { background: var(--bg); }
+.cat-row[aria-pressed="true"] { background: var(--bg); box-shadow: inset 0 0 0 2px var(--text3); }
+.cat-name { font-size: 15px; font-weight: 500; }
+.cat-amt { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.cat-amt small { display: inline-block; width: 42px; text-align: right; font-size: 13px; font-weight: 400; color: var(--text3); }
+.cat-track { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: rgba(120, 130, 150, .14); }
+.cat-bar { display: block; height: 100%; min-width: 6px; border-radius: 5px; }
+.cat-bar.cut { -webkit-mask: linear-gradient(115deg, #000 calc(84% - 4px), transparent calc(84% - 4px) calc(84% + 4px), #000 calc(84% + 4px)); mask: linear-gradient(115deg, #000 calc(84% - 4px), transparent calc(84% - 4px) calc(84% + 4px), #000 calc(84% + 4px)); }
+.cat-hint { margin: 6px 10px 4px; font-size: 13px; color: var(--text3); }
 
 /* ── MEMBERS ── */
 .member-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }

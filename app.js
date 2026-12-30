@@ -1,7 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbzdnp_gvKGGELnzDA4ZNq25RQ3mPPOXqbuwINKUBXuobbBw_cLubt8Cn-oDrazLfgkk/exec';
 let records = [];
 let lastSummaryBalance = null; // { sheet, balance }：摘要卡片算出的目前帳戶餘額
-let catChartInst = null;
 let amountType = 'expense';
 let manualSeason = null;
 
@@ -697,30 +696,31 @@ function renderCharts() {
     '#8b5cf6','#06b6d4','#ec4899','#f97316','#10b981','#ef4444'
   ];
 
-  if (catChartInst) catChartInst.destroy();
-  catChartInst = new Chart(document.getElementById('catChart'), {
-    type: 'bar',
-    data: { labels: cats, datasets: [{ data: cats.map(c=>catMap[c]), backgroundColor: palette.slice(0,cats.length), borderRadius: 6 }] },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { ticks: { autoSkip: false, font: { family: 'Noto Sans TC', size: 12 } } },
-        y: { ticks: { callback: v => '$'+v.toLocaleString(), font: { family: 'DM Mono', size: 12 } } }
-      },
-      onClick: (evt, elements) => {
-        if (elements.length > 0) renderCategoryDetail(cats[elements[0].index]);
-      },
-      onHover: (evt, elements) => {
-        evt.native.target.style.cursor = elements.length > 0 ? 'pointer' : 'default';
-      }
-    }
-  });
+  // 橫條清單：整列都能點。某一類（例如房貸）遠大於其他類時，它的長條加上斷開記號、不按比例，
+  // 其他分類改以第二大的為準，花費少的才看得出差別
+  const total = cats.reduce((t, c) => t + catMap[c], 0);
+  const top = cats.length ? catMap[cats[0]] : 0, second = cats.length > 1 ? catMap[cats[1]] : 0;
+  const cut = second > 0 && top > second * 2.5;
+  const width = (v, i) => cut ? (i === 0 ? 100 : v / second * 72) : v / top * 100;
+  const pct = v => { const p = v / total * 100; return p < 1 ? '<1%' : Math.round(p) + '%'; };
+  document.getElementById('catBars').innerHTML = cats.length ? cats.map((c, i) => `
+    <button type="button" class="cat-row" data-cat="${esc(c)}" aria-pressed="false">
+      <span class="cat-name">${CAT_EMOJI[c] || '📋'} ${esc(c)}</span>
+      <span class="cat-amt">${fmt(catMap[c])}<small>${pct(catMap[c])}</small></span>
+      <span class="cat-track"><span class="cat-bar${cut && i === 0 ? ' cut' : ''}" style="width:${width(catMap[c], i).toFixed(1)}%;background-color:${palette[i % palette.length]}"></span></span>
+    </button>`).join('') +
+    (cut ? `<p class="cat-hint">${esc(cats[0])}金額太大，長條有斷開、沒有按比例畫；其他分類之間照比例。</p>` : '')
+    : '<div class="empty-state">這個月還沒有支出</div>';
+  document.querySelectorAll('#catBars .cat-row').forEach(el => el.addEventListener('click', () => {
+    document.querySelectorAll('#catBars .cat-row').forEach(x => x.setAttribute('aria-pressed', x === el));
+    renderCategoryDetail(el.dataset.cat);
+    document.getElementById('detail-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }));
 
   // 重設明細區
   document.getElementById('detail-title').textContent = '分類明細';
   document.getElementById('category-detail').innerHTML =
-    '<div class="empty-state" style="padding:30px 20px">👆 點選上方分類長條，查看每筆消費明細</div>';
+    '<div class="empty-state" style="padding:30px 20px">👆 點選上方任一分類，查看每筆消費明細</div>';
 }
 
 function renderCategoryDetail(category) {

@@ -873,7 +873,9 @@ function initIncomeTable() {
 
 function renderMembers() {
   const people = ['精靈','小狐狸'];
-  const prepaid = {'小狐狸':-6300};
+  // 小狐狸每月先付 6300（房租）只到 2026 年底；看以前的月份時還是照舊扣除
+  const sheetYear = Number((currentSheet().match(/(\d{4})\//) || [])[1]) || new Date().getFullYear();
+  const prepaid = sheetYear < 2027 ? {'小狐狸':-6300} : {};
   document.getElementById('memberGrid').innerHTML = people.map(p => {
     const expTotal = records.filter(r=>r.owner===p&&r.expense>0).reduce((s,r)=>s+r.expense,0);
     const count = records.filter(r=>r.owner===p&&r.expense>0).length;

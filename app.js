@@ -1334,10 +1334,20 @@ document.getElementById('jump').addEventListener('click', e => {
 window.addEventListener('scroll', updateJump, { passive: true });
 window.addEventListener('resize', updateJump);
 new ResizeObserver(updateJump).observe(document.body);   // 換月份、搜尋後清單長度會變
-// 手機打字時先收起底部選單，才不會被鍵盤頂上來擋住
-const typing = el => el.matches && el.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"])');
-document.addEventListener('focusin', e => document.body.classList.toggle('typing', typing(e.target)));
-document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+// 手機鍵盤彈出時先收起底部選單，才不會被頂上來擋住。
+// 要「正在打字的欄位」而且「畫面真的被鍵盤縮短」才收；下拉選單（換月份）和日期不會叫出鍵盤，不能算
+const typing = el => !!el && el.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="date"]):not([type="month"])');
+const viewH = () => window.visualViewport ? visualViewport.height * visualViewport.scale : window.innerHeight;
+let fullH = viewH(), fullW = window.innerWidth;
+function updateTyping() {
+  const h = viewH();
+  if (window.innerWidth !== fullW) { fullW = window.innerWidth; fullH = h; }   // 轉向
+  fullH = Math.max(fullH, h);
+  document.body.classList.toggle('typing', typing(document.activeElement) && fullH - h > 150);
+}
+document.addEventListener('focusin', updateTyping);
+document.addEventListener('focusout', () => setTimeout(updateTyping));
+(window.visualViewport || window).addEventListener('resize', updateTyping);
 drawNav();
 
 function switchTab(name) {

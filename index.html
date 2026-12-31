@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   
   <!-- 導入外部樣式表 (附帶版本號防止快取) -->
-  <link rel="stylesheet" href="style.css?v=20261231a">
+  <link rel="stylesheet" href="style.css?v=20261231b">
 <link rel="stylesheet" href="office.css?v=20261116_0300">
 </head>
 <body data-season="spring">
@@ -45,15 +45,15 @@
   <div class="card"><div class="card-label">目前帳戶餘額 (期末)</div><div class="card-value" id="s-balance">—</div></div>
 </div>
 
-<div class="tabs">
-  <button class="tab active" onclick="switchTab('office',this)">辦公室</button>
-  <button class="tab" onclick="switchTab('records',this)">明細</button>
-  <button class="tab" onclick="switchTab('analysis',this)">分析</button>
-  <button class="tab" onclick="switchTab('members',this)">成員</button>
-  <button class="tab" onclick="switchTab('annual',this)">年度</button>
-  <button class="tab" onclick="switchTab('island',this)">小島</button>
-  <button class="tab" onclick="switchTab('inventory',this)">庫存</button>
-</div>
+<!-- 主選單：手機固定在畫面最下面，電腦在摘要卡下方 -->
+<nav class="nav" id="nav" aria-label="主選單">
+  <button type="button" data-group="home" class="active" aria-current="page"><i>🏠</i>首頁</button>
+  <button type="button" data-group="records"><i>📝</i>明細</button>
+  <button type="button" data-group="analysis"><i>📊</i>分析</button>
+  <button type="button" data-group="inventory"><i>📦</i>庫存</button>
+</nav>
+<!-- 同一組裡的切換（首頁：辦公室／小島；分析：本月／年度／成員） -->
+<div class="subnav" id="subnav"></div>
 
 <!-- RECORDS TAB -->
 <div id="tab-records" class="content" style="display:none">
@@ -210,6 +210,9 @@
   </div>
 </div>
 
+<!-- 明細：直接到最底／回最上面 -->
+<button type="button" class="jump" id="jump" hidden></button>
+
 <div id="overlayContainer"></div>
 <div id="seasonModalContainer"></div>
 
@@ -217,13 +220,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <!-- 導入外部邏輯腳本 (附帶版本號防止快取) -->
 <script src="auth.js?v=20261214" data-key="share_expense_token"></script>
-<script src="app.js?v=20261230a"></script>
-<script src="office.js?v=20261119_2130"></script>
+<script src="app.js?v=20261231b"></script>
+<script src="office.js?v=20261231b"></script>
 <script src="yearreview.js?v=20261214"></script>
 <script src="back.js?v=20261224a"></script>
 <script>
 BackNav.init([
-    [() => !document.querySelector('.tab').classList.contains('active'), '.tab'],
+    [() => currentTab !== 'office', () => switchTab('office')],
     ['.syr-wrap', () => syrClose()],
     ['#seasonModalContainer > *', () => closeSeasonModal()],
     ['#overlayContainer > *', () => closeModal()],

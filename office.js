@@ -2788,8 +2788,7 @@ document.addEventListener('click', e => {
   }
   if (e.target.closest('[data-office-settle]')) {
     // 跳到明細最下面的「支出部分轉回」列
-    const tabBtn = [...document.querySelectorAll('.tab')].find(t => (t.getAttribute('onclick') || '').includes("'records'"));
-    if (tabBtn) switchTab('records', tabBtn);
+    switchTab('records');
     const rows = officeData_ ? officeData_.back.map(b => b.row).filter(Boolean) : [];
     setTimeout(() => {
       const el = rows.flatMap(r => ['transfer-result-' + r, 'transfer-result-m-' + r]).map(id => document.getElementById(id)).find(x => x && x.offsetParent !== null);
@@ -2805,8 +2804,7 @@ document.addEventListener('click', e => {
   const go = e.target.closest('[data-office-go]');
   if (go) {
     const name = go.dataset.officeGo;
-    const tabBtn = [...document.querySelectorAll('.tab')].find(t => (t.getAttribute('onclick') || '').includes(`'${name}'`));
-    if (tabBtn) switchTab(name, tabBtn);
+    switchTab(name);
     return;
   }
   if (e.target.closest('[data-office-weather]')) {

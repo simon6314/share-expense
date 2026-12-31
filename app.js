@@ -1279,14 +1279,81 @@ function showAnnualAnalysis(year, cur, prev) {
   }
 }
 
-function switchTab(name, el) {
+// 主選單四組；同組有多頁時，上方會出現切換按鈕
+const TAB_GROUPS = {
+  home: [['office', '辦公室'], ['island', '小島']],
+  records: [['records', '明細']],
+  analysis: [['analysis', '本月'], ['annual', '年度'], ['members', '成員']],
+  inventory: [['inventory', '庫存']],
+};
+const groupOf = name => Object.keys(TAB_GROUPS).find(g => TAB_GROUPS[g].some(t => t[0] === name));
+let currentTab = 'office';
+// 記住每一組上次看的是哪一頁
+let lastTabs = {};
+try { lastTabs = JSON.parse(localStorage.getItem('share_expense_last_tabs')) || {}; } catch (e) {}
+
+function drawNav() {
+  const g = groupOf(currentTab), subs = TAB_GROUPS[g];
+  document.querySelectorAll('#nav button').forEach(b => {
+    const on = b.dataset.group === g;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  const box = document.getElementById('subnav');
+  box.hidden = subs.length < 2;
+  box.innerHTML = subs.length < 2 ? '' : subs.map(([n, t]) => `<button type="button" data-tab="${n}" aria-pressed="${n === currentTab}">${t}</button>`).join('');
+}
+
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const g = b.dataset.group;
+  if (g === groupOf(currentTab)) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }  // 再點一次：回到最上面
+  const names = TAB_GROUPS[g].map(t => t[0]);
+  switchTab(names.includes(lastTabs[g]) ? lastTabs[g] : names[0]);
+});
+document.getElementById('subnav').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) switchTab(b.dataset.tab);
+});
+
+// 明細的懸浮按鈕：平常是「到最底」，快到底時變成「回最上面」
+function updateJump() {
+  const btn = document.getElementById('jump'), page = document.documentElement;
+  const rest = page.scrollHeight - window.innerHeight - window.scrollY;
+  btn.hidden = currentTab !== 'records' || page.scrollHeight < window.innerHeight * 1.5;
+  const up = rest < 200;
+  if (btn.dataset.up === String(up)) return;
+  btn.dataset.up = up;
+  btn.textContent = up ? '↑ 最上面' : '↓ 最底部';
+}
+document.getElementById('jump').addEventListener('click', e => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: e.currentTarget.dataset.up === 'true' ? 0 : document.documentElement.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
+});
+window.addEventListener('scroll', updateJump, { passive: true });
+window.addEventListener('resize', updateJump);
+new ResizeObserver(updateJump).observe(document.body);   // 換月份、搜尋後清單長度會變
+// 手機打字時先收起底部選單，才不會被鍵盤頂上來擋住
+const typing = el => el.matches && el.matches('textarea, select, input:not([type="checkbox"]):not([type="radio"])');
+document.addEventListener('focusin', e => document.body.classList.toggle('typing', typing(e.target)));
+document.addEventListener('focusout', () => document.body.classList.remove('typing'));
+drawNav();
+
+function switchTab(name) {
+  currentTab = name;
+  lastTabs[groupOf(name)] = name;
+  try { localStorage.setItem('share_expense_last_tabs', JSON.stringify(lastTabs)); } catch (e) {}
   ['records','analysis','members','annual','island','office','inventory'].forEach(t => {
     const tabEl = document.getElementById('tab-'+t);
     if (tabEl) tabEl.style.display = t===name ? '' : 'none';
   });
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  el.classList.add('active');
-  
+  drawNav();
+  // 已經往下滑時，換頁後回到內容開頭（標題列固定在上方，要扣掉它的高度）
+  const top = document.querySelector('.summary').getBoundingClientRect().bottom + window.scrollY - document.querySelector('.header').offsetHeight;
+  if (window.scrollY > top) window.scrollTo(0, top);
+  updateJump();
+
   // 切換出小島時，停止動畫循環以節省效能與電力
   if (name !== 'island' && islandAnimationId) {
     cancelAnimationFrame(islandAnimationId);
